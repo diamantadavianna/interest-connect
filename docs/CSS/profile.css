@@ -13,7 +13,7 @@ body {
   position: relative;
   width: 100%;
   min-height: 100vh;
-  background: url("../../Gambar/download\ \(1\).gif") no-repeat bottom center /
+  background: url("../Gambar/download\ \(1\).gif") no-repeat bottom center /
     cover;
   display: flex;
   justify-content: center;
@@ -21,7 +21,7 @@ body {
 }
 
 :root[data-theme="dark"] .profile-container {
-  background-image: url("../../Gambar/_pixel_\ GIFs\ -\ the\ best\ GIFs\ on\ GIFER.gif");
+  background-image: url("../Gambar/_pixel_\ GIFs\ -\ the\ best\ GIFs\ on\ GIFER.gif");
 }
 
 .profile-card {

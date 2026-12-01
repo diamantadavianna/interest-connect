@@ -10,12 +10,12 @@ body {
   min-height: 100vh;
   padding: 16px;
   font-family: "Plus Jakarta Sans", Arial, sans-serif;
-  background: url("../../../Gambar/download\ \(1\).gif") no-repeat bottom
-    center / cover;
+  background: url("../../Gambar/download\ \(1\).gif") no-repeat bottom center /
+    cover;
 }
 
 :root[data-theme="dark"] body {
-  background: url("../../../Gambar/_pixel_\ GIFs\ -\ the\ best\ GIFs\ on\ GIFER.gif")
+  background: url("../../Gambar/_pixel_\ GIFs\ -\ the\ best\ GIFs\ on\ GIFER.gif")
     no-repeat bottom center / cover;
 }
 
