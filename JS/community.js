@@ -14,6 +14,14 @@ import {
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { auth, db } from "./firebase-config.js";
+import { checkMessage } from "./filter.js";
+import {
+  initSafety,
+  isBlocked,
+  blockUser,
+  unblockUser,
+  startReport,
+} from "./safety.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -68,6 +76,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
     myAlias = snap.exists() ? snap.data().alias : null;
+    await initSafety(db, user.uid);
   } catch (err) {
     console.error(err);
   }
@@ -271,6 +280,12 @@ createForm.addEventListener("submit", async (e) => {
     createError.textContent = "Beri nama komunitas dulu ya.";
     return;
   }
+  // Nama komunitas dilihat semua anggota, jadi ikut difilter
+  const hasilNama = checkMessage(name);
+  if (!hasilNama.ok) {
+    createError.textContent = "Nama komunitas: " + hasilNama.message;
+    return;
+  }
   if (chosen.length < 2) {
     createError.textContent = "Pilih minimal 2 teman.";
     return;
@@ -335,7 +350,32 @@ function buildGroupGreeting() {
   return div;
 }
 
-function buildGroupBubble(msg) {
+// Pengganti pesan dari anggota yang diblokir
+function buildBlockedNote(uid) {
+  const div = document.createElement("div");
+  div.className = "system-msg";
+  const name = currentGroup.aliases[uid] || "Anggota";
+  div.textContent = `Pesan dari ${name} disembunyikan (diblokir). `;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "link-btn";
+  btn.textContent = "Buka blokir";
+  btn.addEventListener("click", async () => {
+    try {
+      await unblockUser(db, currentUser.uid, uid);
+      listenGroupMessages();
+    } catch (err) {
+      console.error(err);
+      showToast("Gagal membuka blokir: " + err.message, true);
+    }
+  });
+
+  div.appendChild(btn);
+  return div;
+}
+
+function buildGroupBubble(msg, msgId) {
   const mine = msg.senderUid === currentUser.uid;
 
   const bubble = document.createElement("div");
@@ -361,6 +401,54 @@ function buildGroupBubble(msg) {
   }
 
   bubble.append(text, time);
+
+  // Lapor & blokir untuk pesan orang lain
+  if (!mine) {
+    const actions = document.createElement("span");
+    actions.className = "msg-actions";
+
+    const reportBtn = document.createElement("button");
+    reportBtn.type = "button";
+    reportBtn.className = "report-btn";
+    reportBtn.textContent = "⚑ Lapor";
+    reportBtn.addEventListener("click", async () => {
+      const hasil = await startReport(db, {
+        reporterUid: currentUser.uid,
+        reportedUid: msg.senderUid,
+        kind: "group",
+        chatId: currentGroup.id,
+        messageId: msgId,
+        text: msg.text,
+      });
+      if (hasil.cancelled) return;
+      showToast(
+        hasil.sent
+          ? "Laporan terkirim. Terima kasih 🙏"
+          : "Laporan gagal dikirim (mungkin pesan ini sudah kamu laporkan).",
+        !hasil.sent,
+      );
+      if (hasil.blocked) listenGroupMessages();
+    });
+
+    const blockBtn = document.createElement("button");
+    blockBtn.type = "button";
+    blockBtn.className = "report-btn";
+    blockBtn.textContent = "🚫 Blokir";
+    blockBtn.addEventListener("click", async () => {
+      if (!confirm("Blokir anggota ini? Pesannya tidak akan ditampilkan lagi."))
+        return;
+      try {
+        await blockUser(db, currentUser.uid, msg.senderUid);
+        listenGroupMessages();
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal memblokir: " + err.message, true);
+      }
+    });
+
+    actions.append(reportBtn, blockBtn);
+    bubble.appendChild(actions);
+  }
   return bubble;
 }
 
@@ -381,9 +469,20 @@ function listenGroupMessages() {
 
       groupMessages.innerHTML = "";
       groupMessages.appendChild(buildGroupGreeting());
+      let lastHidden = null; // supaya pesan beruntun dari 1 orang hanya 1 catatan
       snap.forEach((d) => {
         const msg = d.data({ serverTimestamps: "estimate" });
-        groupMessages.appendChild(buildGroupBubble(msg));
+
+        if (msg.senderUid !== currentUser.uid && isBlocked(msg.senderUid)) {
+          if (lastHidden !== msg.senderUid) {
+            groupMessages.appendChild(buildBlockedNote(msg.senderUid));
+            lastHidden = msg.senderUid;
+          }
+          return;
+        }
+
+        lastHidden = null;
+        groupMessages.appendChild(buildGroupBubble(msg, d.id));
       });
       groupMessages.scrollTop = groupMessages.scrollHeight;
     },
@@ -401,6 +500,13 @@ groupForm.addEventListener("submit", async (e) => {
   const text = groupMessageInput.value.trim();
   if (!text) return;
 
+  // Cek filter dulu. Kalau kena, pesan tidak dikirim dan teks tetap di kotak
+  const hasil = checkMessage(text);
+  if (!hasil.ok) {
+    groupError.textContent = hasil.message;
+    return;
+  }
+
   groupMessageInput.value = "";
   groupError.textContent = "";
 
@@ -413,7 +519,10 @@ groupForm.addEventListener("submit", async (e) => {
   } catch (err) {
     console.error(err);
     groupMessageInput.value = text; // kembalikan teks supaya tidak hilang
-    groupError.textContent = "Pesan gagal terkirim: " + err.message;
+    groupError.textContent =
+      err.code === "permission-denied"
+        ? "Pesan ditolak karena melanggar aturan chat."
+        : "Pesan gagal terkirim: " + err.message;
   }
 });
 

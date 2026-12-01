@@ -22,6 +22,13 @@ import { auth, db } from "./firebase-config.js";
 import { interestLabel } from "./interest.js";
 import { joinWaitingList } from "./waiting.js";
 import { checkMessage } from "./filter.js";
+import {
+  initSafety,
+  isBlocked,
+  blockUser,
+  unblockUser,
+  startReport,
+} from "./safety.js";
 
 // ====== ELEMEN HTML ======
 const $ = (id) => document.getElementById(id); // singkatan untuk getElementById
@@ -45,7 +52,7 @@ const chatMessages = $("chatMessages");
 const chatError = $("chatError");
 const chatForm = $("chatForm");
 const messageInput = $("messageInput");
-
+const blockBtn = $("blockBtn");
 const myInterestsBox = $("myInterests");
 const idleBox = $("idleBox");
 const searchingBox = $("searchingBox");
@@ -261,6 +268,7 @@ onAuthStateChanged(auth, async (user) => {
   try {
     const profileOk = await loadProfile();
     if (!profileOk) return;
+    await initSafety(db, currentUser.uid); // muat daftar blokir
     showMain("empty");
     watchChats(); // daftar teman + notifikasi teman baru (realtime)
 
@@ -416,7 +424,8 @@ function buildFriendItem(chat) {
   info.className = "friend-info";
 
   const name = document.createElement("strong");
-  name.textContent = partnerAliasOf(chat);
+  name.textContent =
+    partnerAliasOf(chat) + (isBlocked(partnerUidOf(chat)) ? " 🚫" : "");
 
   const hobbies = document.createElement("small");
   hobbies.textContent =
@@ -429,6 +438,45 @@ function buildFriendItem(chat) {
 }
 
 // ====== CHAT ======
+function partnerUidOf(chat) {
+  return chat.members.find((m) => m !== currentUser.uid);
+}
+
+// Atur tampilan sesuai status blokir: tombol, kotak ketik
+function updateChatBlockUI() {
+  if (!currentChat) return;
+  const diblokir = isBlocked(partnerUidOf(currentChat));
+  blockBtn.textContent = diblokir ? "Buka blokir" : "Blokir";
+  messageInput.disabled = diblokir;
+  messageInput.placeholder = diblokir
+    ? "Kamu memblokir teman ini"
+    : "Tulis pesan...";
+  chatForm.querySelector('button[type="submit"]').disabled = diblokir;
+}
+
+blockBtn.addEventListener("click", async () => {
+  if (!currentChat) return;
+  const uid = partnerUidOf(currentChat);
+
+  try {
+    if (isBlocked(uid)) {
+      await unblockUser(db, currentUser.uid, uid);
+      showToast("Blokir dibuka.");
+    } else {
+      if (!confirm("Blokir teman ini? Pesannya tidak akan ditampilkan lagi."))
+        return;
+      await blockUser(db, currentUser.uid, uid);
+      showToast("Teman diblokir.");
+    }
+    updateChatBlockUI();
+    renderFriends();
+    listenMessages(); // muat ulang pesan sesuai status blokir
+  } catch (err) {
+    console.error(err);
+    showToast("Gagal: " + err.message, true);
+  }
+});
+
 function openChat(chatId) {
   const chat = friends.find((c) => c.id === chatId);
   if (!chat) return;
@@ -453,10 +501,11 @@ function buildGreeting() {
   return div;
 }
 
-function buildBubble(msg) {
+function buildBubble(msg, msgId) {
+  const mine = msg.senderUid === currentUser.uid;
+
   const bubble = document.createElement("div");
-  bubble.className =
-    "bubble " + (msg.senderUid === currentUser.uid ? "mine" : "theirs");
+  bubble.className = "bubble " + (mine ? "mine" : "theirs");
 
   const text = document.createElement("p");
   text.textContent = msg.text;
@@ -470,6 +519,42 @@ function buildBubble(msg) {
   }
 
   bubble.append(text, time);
+
+  // Pesan orang lain bisa dilaporkan
+  if (!mine) {
+    const actions = document.createElement("span");
+    actions.className = "msg-actions";
+
+    const reportBtn = document.createElement("button");
+    reportBtn.type = "button";
+    reportBtn.className = "report-btn";
+    reportBtn.textContent = "⚑ Lapor";
+    reportBtn.addEventListener("click", async () => {
+      const hasil = await startReport(db, {
+        reporterUid: currentUser.uid,
+        reportedUid: msg.senderUid,
+        kind: "chat",
+        chatId: currentChat.id,
+        messageId: msgId,
+        text: msg.text,
+      });
+      if (hasil.cancelled) return;
+      showToast(
+        hasil.sent
+          ? "Laporan terkirim. Terima kasih 🙏"
+          : "Laporan gagal dikirim (mungkin pesan ini sudah kamu laporkan).",
+        !hasil.sent,
+      );
+      if (hasil.blocked) {
+        updateChatBlockUI();
+        renderFriends();
+        listenMessages();
+      }
+    });
+
+    actions.appendChild(reportBtn);
+    bubble.appendChild(actions);
+  }
   return bubble;
 }
 
@@ -492,7 +577,8 @@ function listenMessages() {
       chatMessages.appendChild(buildGreeting());
       snap.forEach((d) => {
         const msg = d.data({ serverTimestamps: "estimate" });
-        chatMessages.appendChild(buildBubble(msg));
+        if (isBlocked(msg.senderUid)) return; // pesan dari yang diblokir disembunyikan
+        chatMessages.appendChild(buildBubble(msg, d.id));
       });
       chatMessages.scrollTop = chatMessages.scrollHeight;
     },
@@ -529,7 +615,10 @@ chatForm.addEventListener("submit", async (e) => {
   } catch (err) {
     console.error(err);
     messageInput.value = text; // kembalikan teks supaya tidak hilang
-    chatError.textContent = "Pesan gagal terkirim: " + err.message;
+    chatError.textContent =
+      err.code === "permission-denied"
+        ? "Pesan ditolak karena melanggar aturan chat."
+        : "Pesan gagal terkirim: " + err.message;
   }
 });
 

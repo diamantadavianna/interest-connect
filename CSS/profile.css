@@ -374,43 +374,296 @@ button.secondary:hover {
   color: rgba(92, 193, 222, 0.934);
 }
 
-@media (max-width: 600px) {
+/* =====================================
+   RESPONSIVE TABLET
+===================================== */
+
+@media (max-width: 768px) {
   .profile-container {
-    padding: 20px 14px;
+    min-height: 100vh;
+    min-height: 100svh;
+
+    padding: 30px 20px;
+
+    background-position: center center;
+    background-size: cover;
   }
+
   .profile-card {
-    padding: 30px 22px;
-    border-radius: 22px;
+    width: 100%;
+    max-width: 560px;
+
+    padding: 35px 30px;
+
+    border-radius: 25px;
   }
+
   .step h1 {
-    font-size: 25px;
+    font-size: 1.8rem;
   }
+
   .step h2 {
-    font-size: 19px;
-    margin-bottom: 24px;
+    font-size: 1.3rem;
   }
+}
+
+/* =====================================
+   RESPONSIVE TABLET & MOBILE
+   ===================================== */
+
+@media (max-width: 768px) {
+  .profile-container {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 30px 20px;
+    background-position: center;
+    background-size: cover;
+  }
+
+  .profile-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 35px 30px;
+    border-radius: 25px;
+  }
+
+  /* Judul selalu berada di tengah */
+  .step h1,
+  .step h2 {
+    width: 100%;
+    grid-column: 1 / -1;
+    text-align: center;
+    justify-self: stretch;
+  }
+
+  .step h1 {
+    font-size: 1.8rem;
+    margin-bottom: 12px;
+  }
+
+  .step h2 {
+    font-size: 1.3rem;
+    margin-bottom: 20px;
+  }
+
+  /* Pengaturan form data diri */
   .step[data-step="1"] {
-    grid-template-columns: 1fr;
-    row-gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "title title"
+      "subtitle subtitle"
+      "name-label gender-label"
+      "name-input gender-options"
+      "age-label city-label"
+      "age-input city-input";
+
+    column-gap: 18px;
+    row-gap: 12px;
   }
+
+  .step[data-step="1"] h1 {
+    grid-area: title;
+  }
+
+  .step[data-step="1"] h2 {
+    grid-area: subtitle;
+  }
+
+  .step[data-step="1"] label[for="displayName"] {
+    grid-area: name-label;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .step[data-step="1"] #displayName {
+    grid-area: name-input;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .step[data-step="1"] > label:not([for]) {
+    grid-area: gender-label;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .step[data-step="1"] .radio-row {
+    grid-area: gender-options;
+    grid-column: auto;
+    grid-row: auto;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: auto;
+  }
+
+  .step[data-step="1"] label[for="age"] {
+    grid-area: age-label;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .step[data-step="1"] #age {
+    grid-area: age-input;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .step[data-step="1"] label[for="city"] {
+    grid-area: city-label;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .step[data-step="1"] #city {
+    grid-area: city-input;
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  /* Input */
+  .step input:not([type="radio"]):not([type="checkbox"]),
+  .step textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 13px 16px;
+  }
+
+  /* Navigasi */
+  .nav-buttons {
+    margin-top: 25px;
+    gap: 10px;
+  }
+}
+
+/* =====================================
+   RESPONSIVE HP KECIL (380px)
+   ===================================== */
+
+@media (max-width: 420px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .profile-container {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 22px 14px;
+
+    align-items: center;
+    background-position: center;
+    background-size: cover;
+  }
+
+  .profile-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 28px 22px;
+    border-radius: 24px;
+  }
+
+  /* Data diri menjadi satu kolom */
+  .step[data-step="1"] {
+    grid-template-columns: minmax(0, 1fr);
+
+    grid-template-areas:
+      "title"
+      "subtitle"
+      "name-label"
+      "name-input"
+      "gender-label"
+      "gender-options"
+      "age-label"
+      "age-input"
+      "city-label"
+      "city-input";
+
+    column-gap: 0;
+    row-gap: 9px;
+  }
+
+  /* Semua elemen mengisi lebar card */
   .step[data-step="1"] h1,
   .step[data-step="1"] h2,
   .step[data-step="1"] label,
-  .step[data-step="1"] input,
+  .step[data-step="1"] input:not([type="radio"]):not([type="checkbox"]),
   .step[data-step="1"] .radio-row {
-    grid-column: 1;
-    grid-row: auto;
+    width: 100%;
+    min-width: 0;
   }
-  .step[data-step="1"] label:not(:first-child) {
-    margin-top: 8px;
+
+  .step h1 {
+    font-size: 1.7rem;
+    margin-bottom: 8px;
   }
-  .radio-row {
-    min-height: 40px;
+
+  .step h2 {
+    font-size: 1.2rem;
+    margin-bottom: 16px;
   }
-  .nav-buttons {
+
+  .step label {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .step input:not([type="radio"]):not([type="checkbox"]),
+  .step textarea {
+    font-size: 14px;
+    padding: 13px 16px;
+  }
+
+  /* Pilihan gender tepat di bawah label */
+  .step[data-step="1"] .radio-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 5px;
+  }
+
+  .step[data-step="1"] .radio {
+    width: auto;
+    display: flex !important;
+    align-items: center;
     gap: 8px;
   }
+
+  /* Tombol */
+  .nav-buttons {
+    margin-top: 22px;
+    gap: 8px;
+  }
+
   .nav-buttons button {
+    min-height: 45px;
+    font-size: 13px;
+  }
+
+  /* Progress */
+  .progress {
+    margin-top: 20px;
+  }
+
+  .step-label {
+    font-size: 11px;
+  }
+
+  /* Bagian hobi */
+  .chips {
+    gap: 8px;
+  }
+
+  .chip span {
+    padding: 9px 14px;
     font-size: 12px;
+  }
+
+  /* Bio */
+  .step textarea {
+    min-height: 110px;
   }
 }
