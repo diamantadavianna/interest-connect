@@ -288,7 +288,7 @@ async function loadProfile() {
 
   // Profil belum diisi -> ke halaman profil dulu
   if (!data || !data.alias) {
-    window.location.href = "../profile.html";
+    window.location.href = "profile.html";
     return false;
   }
 
@@ -302,7 +302,7 @@ async function loadProfile() {
     findBtn.disabled = true;
     matchMessage.style.color = "#333";
     matchMessage.innerHTML =
-      'Pilih hobi dulu di <a href="../profile.html">Profil Saya</a> ya.';
+      'Pilih hobi dulu di <a href="profile.html">Profil Saya</a> ya.';
   }
   return true;
 }
