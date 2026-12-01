@@ -260,7 +260,7 @@ async function handleMatched(chatId) {
 // ====== LOGIN & PROFIL ======
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    window.location.href = "../login.html";
+    window.location.href = "login.html";
     return;
   }
   currentUser = user;
@@ -418,7 +418,7 @@ function buildFriendItem(chat) {
   const avatar = document.createElement("div");
   avatar.className = "friend-avatar";
   avatar.innerHTML =
-    '<img src="../../Gambar/blank profile.jpeg" alt="Avatar Teman" />'; // bisa diganti dengan avatar teman kalau ada
+    '<img src="Gambar/blank profile.jpeg" alt="Avatar Teman" />'; // bisa diganti dengan avatar teman kalau ada
 
   const info = document.createElement("div");
   info.className = "friend-info";
