@@ -21,6 +21,7 @@ import {
 import { auth, db } from "./firebase-config.js";
 import { interestLabel } from "./interest.js";
 import { joinWaitingList } from "./waiting.js";
+import { checkMessage } from "./filter.js";
 
 // ====== ELEMEN HTML ======
 const $ = (id) => document.getElementById(id); // singkatan untuk getElementById
@@ -508,6 +509,13 @@ chatForm.addEventListener("submit", async (e) => {
 
   const text = messageInput.value.trim();
   if (!text) return;
+
+  // Cek filter dulu. Kalau kena, pesan tidak dikirim dan teks tetap di kotak
+  const hasil = checkMessage(text);
+  if (!hasil.ok) {
+    chatError.textContent = hasil.message;
+    return;
+  }
 
   messageInput.value = "";
   chatError.textContent = "";

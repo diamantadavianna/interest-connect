@@ -105,7 +105,7 @@ body {
   margin-bottom: 15px;
   font-size: 13px;
 }
-:root [data-theme="dark"] .step small {
+:root[data-theme="dark"] .step small {
   color: rgba(92, 193, 222, 0.934);
 }
 .step label {
@@ -133,11 +133,13 @@ body {
   outline: none;
   transition: 0.25s ease;
 }
+:root[data-theme="dark"] .step input:not([type="radio"]):not([type="checkbox"]),
 :root[data-theme="dark"] .step textarea {
   border-color: rgba(92, 193, 222, 0.934);
   color: whitesmoke;
   background: #0f1b2b;
 }
+
 .step input::placeholder,
 .step textarea::placeholder {
   color: rgba(255, 255, 255, 0.55);
@@ -226,7 +228,7 @@ body {
   accent-color: #c65b57;
   cursor: pointer;
 }
-:root [data-theme="dark"] .radio input {
+:root[data-theme="dark"] .radio input {
   accent-color: rgba(92, 193, 222, 0.934);
 }
 
@@ -265,6 +267,11 @@ body {
 .chip:hover span {
   background: rgba(225, 123, 113, 0.975);
   border-color: #c65b57;
+}
+:root[data-theme="dark"] .chip:hover span {
+  background: rgba(92, 193, 222, 0.2);
+  border-color: rgba(92, 193, 222, 0.934);
+  color: whitesmoke;
 }
 .chip input:checked + span {
   background: rgba(225, 123, 113, 0.975);
