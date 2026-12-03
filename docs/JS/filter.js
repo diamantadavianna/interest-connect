@@ -4,6 +4,8 @@
 // (supaya "asu" tidak kena di kata "asuransi")
 const KASAR_UTUH = [
   "ajg",
+  "anj",
+  "anjg",
   "asu",
   "asw",
   "babi",
