@@ -60,6 +60,8 @@ const groupMessages = $("groupMessages");
 const groupError = $("groupError");
 const groupForm = $("groupForm");
 const groupMessageInput = $("groupMessageInput");
+const menuSettings = $("menuSettings");
+const viewSettings = $("viewSettings");
 
 // ====== DATA ======
 let currentUser = null;
@@ -117,13 +119,20 @@ async function openCommunity() {
 
   friendsPanel.hidden = true;
   communityPanel.hidden = false;
-  [viewEmpty, viewChat, viewMatch].forEach((v) => (v.hidden = true));
 
+  // Sembunyikan semua tampilan utama, termasuk Pengaturan
+  [viewEmpty, viewChat, viewMatch, viewSettings].forEach(
+    (v) => (v.hidden = true),
+  );
+
+  // Atur indikator menu yang aktif
   menuChat.classList.remove("active");
   menuMatch.classList.remove("active");
+  menuSettings.classList.remove("active");
   menuCommunity.classList.add("active");
 
   showGroupView(currentGroup ? "chat" : "empty");
+
   try {
     await loadGroups();
   } catch (err) {
